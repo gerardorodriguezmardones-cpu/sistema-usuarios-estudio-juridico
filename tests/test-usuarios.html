@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Sistema de Usuarios - Estudio Jurídico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .card { box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: none; border-radius: 15px; }
+        .test-result { margin-top: 10px; padding: 10px; border-radius: 5px; font-size: 0.9em; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .btn-test { margin: 5px; }
+        pre { background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 0.85em; max-height: 300px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10">
+                <div class="card">
+                    <div class="card-header bg-primary text-white text-center py-4">
+                        <h1><i class="fas fa-users me-2"></i>Test Sistema de Usuarios</h1>
+                        <p class="mb-0">Estudio Jurídico - Pruebas de API</p>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        
+                        <!-- Estado del Sistema -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h4><i class="fas fa-heartbeat me-2"></i>Estado del Sistema</h4>
+                                <button class="btn btn-info btn-test" onclick="testHealth()">
+                                    <i class="fas fa-check-circle me-2"></i>Verificar API
+                                </button>
+                                <div id="healthResult" class="test-result"></div>
+                            </div>
+                        </div>
+
+                        <!-- Verificaciones -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h4><i class="fas fa-shield-alt me-2"></i>Verificaciones</h4>
+                                <button class="btn btn-secondary btn-test" onclick="testVerificarRUT()">
+                                    <i class="fas fa-id-card me-2"></i>Verificar RUT
+                                </button>
+                                <button class="btn btn-secondary btn-test" onclick="testVerificarEmail()">
+                                    <i class="fas fa-envelope me-2"></i>Verificar Email
+                                </button>
+                                <button class="btn btn-secondary btn-test" onclick="testVerificarUsername()">
+                                    <i class="fas fa-user me-2"></i>Verificar Username
+                                </button>
+                                <div id="verificacionResult" class="test-result"></div>
+                            </div>
+                        </div>
+
+                        <!-- Registro -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h4><i class="fas fa-user-plus me-2"></i>Registro de Usuario</h4>
+                                <button class="btn btn-success btn-test" onclick="testRegistro()">
+                                    <i class="fas fa-plus me-2"></i>Registrar Usuario Test
+                                </button>
+                                <a href="/registro-usuario.html" class="btn btn-primary btn-test">
+                                    <i class="fas fa-external-link-alt me-2"></i>Ir a Registro Completo
+                                </a>
+                                <div id="registroResult" class="test-result"></div>
+                            </div>
+                        </div>
+
+                        <!-- Login -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h4><i class="fas fa-sign-in-alt me-2"></i>Autenticación</h4>
+                                <button class="btn btn-warning btn-test" onclick="testLogin()">
+                                    <i class="fas fa-key me-2"></i>Login Usuario Test
+                                </button>
+                                <button class="btn btn-info btn-test" onclick="testPerfil()" id="btnPerfil" disabled>
+                                    <i class="fas fa-user-circle me-2"></i>Ver Perfil
+                                </button>
+                                <button class="btn btn-danger btn-test" onclick="testLogout()" id="btnLogout" disabled>
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </button>
+                                <div id="authResult" class="test-result"></div>
+                            </div>
+                        </div>
+
+                        <!-- Resultados -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h4><i class="fas fa-terminal me-2"></i>Resultados de Pruebas</h4>
+                                <pre id="resultados"></pre>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let authToken = null;
+        const API_BASE = '/api';
+
+        function log(message, data = null) {
+            const timestamp = new Date().toLocaleTimeString();
+            let logMessage = `[${timestamp}] ${message}`;
+            if (data) {
+                logMessage += `\n${JSON.stringify(data, null, 2)}`;
+            }
+            const resultados = document.getElementById('resultados');
+            resultados.textContent += logMessage + '\n\n';
+            resultados.scrollTop = resultados.scrollHeight;
+        }
+
+        function showResult(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.className = `test-result ${type}`;
+            element.innerHTML = `<strong>${type.toUpperCase()}:</strong> ${message}`;
+        }
+
+        async function apiCall(endpoint, method = 'GET', body = null, useAuth = false) {
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            };
+
+            if (useAuth && authToken) {
+                options.headers['Authorization'] = `Bearer ${authToken}`;
+            }
+
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, options);
+                const data = await response.json();
+                return { success: response.ok, status: response.status, data };
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        async function testHealth() {
+            log('🏥 Verificando estado de la API...');
+            showResult('healthResult', 'Verificando...', 'info');
+
+            const result = await apiCall('/health');
+            
+            if (result.success) {
+                log('✅ API funcionando correctamente', result.data);
+                showResult('healthResult', 'API funcionando correctamente', 'success');
+            } else {
+                log('❌ Error en API', result);
+                showResult('healthResult', `Error: ${result.error || result.data?.error}`, 'error');
+            }
+        }
+
+        async function testVerificarRUT() {
+            const rutTest = '11.222.333-4'; // RUT válido de ejemplo
+            log(`🆔 Verificando RUT: ${rutTest}`);
+            showResult('verificacionResult', 'Verificando RUT...', 'info');
+
+            const result = await apiCall('/usuarios/verificar-rut', 'POST', { rut: rutTest });
+            
+            if (result.success) {
+                log('✅ Verificación de RUT exitosa', result.data);
+                showResult('verificacionResult', 
+                    `RUT ${rutTest}: ${result.data.existe ? 'Ya existe' : 'Disponible'}`, 'success');
+            } else {
+                log('❌ Error verificando RUT', result);
+                showResult('verificacionResult', `Error: ${result.data?.error}`, 'error');
+            }
+        }
+
+        async function testVerificarEmail() {
+            const emailTest = 'test@estudio.cl';
+            log(`📧 Verificando Email: ${emailTest}`);
+            showResult('verificacionResult', 'Verificando Email...', 'info');
+
+            const result = await apiCall('/usuarios/verificar-email', 'POST', { email: emailTest });
+            
+            if (result.success) {
+                log('✅ Verificación de Email exitosa', result.data);
+                showResult('verificacionResult', 
+                    `Email ${emailTest}: ${result.data.existe ? 'Ya existe' : 'Disponible'}`, 'success');
+            } else {
+                log('❌ Error verificando Email', result);
+                showResult('verificacionResult', `Error: ${result.data?.error}`, 'error');
+            }
+        }
+
+        async function testVerificarUsername() {
+            const usernameTest = 'usuario_test';
+            log(`👤 Verificando Username: ${usernameTest}`);
+            showResult('verificacionResult', 'Verificando Username...', 'info');
+
+            const result = await apiCall('/usuarios/verificar-username', 'POST', { username: usernameTest });
+            
+            if (result.success) {
+                log('✅ Verificación de Username exitosa', result.data);
+                showResult('verificacionResult', 
+                    `Username ${usernameTest}: ${result.data.existe ? 'Ya existe' : 'Disponible'}`, 'success');
+            } else {
+                log('❌ Error verificando Username', result);
+                showResult('verificacionResult', `Error: ${result.data?.error}`, 'error');
+            }
+        }
+
+        async function testRegistro() {
+            const usuarioTest = {
+                rut: '11.222.333-4',
+                nombre: 'Usuario de Prueba',
+                email: 'test@estudio.cl',
+                telefono: '+56912345678',
+                direccion: 'Calle Test 123',
+                username: 'usuario_test',
+                password: 'Password123!',
+                acceptNotifications: true
+            };
+
+            log('👤 Registrando usuario de prueba...', usuarioTest);
+            showResult('registroResult', 'Registrando usuario...', 'info');
+
+            const result = await apiCall('/usuarios/registro', 'POST', usuarioTest);
+            
+            if (result.success) {
+                log('✅ Usuario registrado exitosamente', result.data);
+                showResult('registroResult', 'Usuario registrado correctamente', 'success');
+                authToken = result.data.token;
+                updateAuthButtons(true);
+            } else {
+                log('❌ Error en registro', result);
+                showResult('registroResult', `Error: ${result.data?.error}`, 'error');
+            }
+        }
+
+        async function testLogin() {
+            const credenciales = {
+                username: 'usuario_test',
+                password: 'Password123!',
+                recordarme: false
+            };
+
+            log('🔑 Iniciando sesión...', { username: credenciales.username });
+            showResult('authResult', 'Iniciando sesión...', 'info');
+
+            const result = await apiCall('/usuarios/login', 'POST', credenciales);
+            
+            if (result.success) {
+                log('✅ Login exitoso', result.data);
+                showResult('authResult', `Bienvenido ${result.data.usuario?.nombre}`, 'success');
+                authToken = result.data.token;
+                updateAuthButtons(true);
+            } else {
+                log('❌ Error en login', result);
+                showResult('authResult', `Error: ${result.data?.error}`, 'error');
+            }
+        }
+
+        async function testPerfil() {
+            if (!authToken) {
+                showResult('authResult', 'Debe iniciar sesión primero', 'error');
+                return;
+            }
+
+            log('👤 Obteniendo perfil de usuario...');
+            showResult('authResult', 'Obteniendo perfil...', 'info');
+
+            const result = await apiCall('/usuarios/perfil', 'GET', null, true);
+            
+            if (result.success) {
+                log('✅ Perfil obtenido', result.data);
+                showResult('authResult', `Perfil: ${result.data.data?.nombre}`, 'success');
+            } else {
+                log('❌ Error obteniendo perfil', result);
+                showResult('authResult', `Error: ${result.data?.error}`, 'error');
+                if (result.status === 401) {
+                    authToken = null;
+                    updateAuthButtons(false);
+                }
+            }
+        }
+
+        async function testLogout() {
+            if (!authToken) return;
+
+            log('👋 Cerrando sesión...');
+            showResult('authResult', 'Cerrando sesión...', 'info');
+
+            const result = await apiCall('/usuarios/logout', 'POST', null, true);
+            
+            log('✅ Sesión cerrada', result.data);
+            showResult('authResult', 'Sesión cerrada correctamente', 'success');
+            authToken = null;
+            updateAuthButtons(false);
+        }
+
+        function updateAuthButtons(isAuthenticated) {
+            document.getElementById('btnPerfil').disabled = !isAuthenticated;
+            document.getElementById('btnLogout').disabled = !isAuthenticated;
+        }
+
+        // Verificar estado inicial
+        document.addEventListener('DOMContentLoaded', () => {
+            log('🚀 Sistema de pruebas iniciado');
+            log('📋 Instrucciones:');
+            log('1. Verificar que la API esté funcionando');
+            log('2. Probar verificaciones (RUT, Email, Username)');
+            log('3. Registrar un usuario de prueba');
+            log('4. Hacer login con el usuario');
+            log('5. Probar funciones autenticadas');
+            log('');
+        });
+    </script>
+</body>
+</html>

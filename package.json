@@ -1,0 +1,49 @@
+{
+  "name": "sistema-registro-usuarios",
+  "version": "1.0.0",
+  "description": "Sistema completo de registro y gestión de usuarios para Estudio Jurídico",
+  "main": "backend/controllers/usuariosController.js",
+  "scripts": {
+    "test": "echo \"Ver tests/test-usuarios.html para pruebas interactivas\"",
+    "install-db": "mysql -h 192.168.1.111 -u gerardo -pInacap.2021 reservas_horas_abogados < database/create_user_system_tables.sql",
+    "start": "echo \"Integrar con servidor principal en ../backend/server.js\""
+  },
+  "keywords": [
+    "usuario",
+    "registro",
+    "autenticacion",
+    "jwt",
+    "mysql",
+    "bcrypt",
+    "rut-chileno"
+  ],
+  "author": "Estudio Jurídico",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.0",
+    "mysql2": "^3.6.0",
+    "express": "^4.18.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "local"
+  },
+  "config": {
+    "database": {
+      "host": "192.168.1.111",
+      "port": 3306,
+      "user": "gerardo",
+      "password": "Inacap.2021",
+      "database": "reservas_horas_abogados"
+    }
+  }
+}
